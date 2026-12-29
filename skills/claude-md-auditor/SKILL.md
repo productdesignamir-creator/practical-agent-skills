@@ -19,7 +19,7 @@ Refactor bloated, ignored agent instructions into a lean, high-compliance loadin
    - **Project (`./CLAUDE.md` or `./.claude/CLAUDE.md`)**: Team-shared, version-controlled, loaded on every session launch. Target **40–80 lines** (hard ceiling: **<200 lines**).
    - **Directory (`subdir/CLAUDE.md`)**: Loaded on-demand only when the agent enters that directory.
 2. **The `@import` Token Trap:**
-   - Using `@path/to/file.md` in `CLAUDE.md` organizes text cleanly, **but does NOT save context tokens** — imported files are still loaded in full at session start.
+   - Using `@path/to/file.md` in `CLAUDE.md` organizes text cleanly, **but does NOT save context tokens**: imported files are still loaded in full at session start.
    - To scope rules without bloating every turn, move path-specific conventions into **`.claude/rules/<topic>.md`** with `paths:` frontmatter, or directory-level `CLAUDE.md` files.
 3. **Advisory Rules vs. Deterministic Hooks:**
    - `CLAUDE.md` is *advisory context*; long lists of prose rules degrade instruction adherence.
@@ -51,7 +51,7 @@ folder because it can break deployments.
 - Typecheck & test: `npm run typecheck && npm test -- --run` (must exit 0 before reporting done)
 
 ## Do-Not-Touch
-- `db/migrations/applied/*` — enforced via `PreToolUse` hook in `.claude/settings.json`
+- `db/migrations/applied/*`: enforced via `PreToolUse` hook in `.claude/settings.json`
 ```
 
 ## Required Output Format

@@ -1,4 +1,4 @@
-# AGENTS.md — Universal Single Source of Truth
+# AGENTS.md: Universal Single Source of Truth
 
 > Multi-agent teams: keep this file as the single source of truth and add a 1-line import in `CLAUDE.md`:
 > `@AGENTS.md`

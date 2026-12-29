@@ -1,4 +1,4 @@
-# CLAUDE.md — Next.js App Router
+# CLAUDE.md: Next.js App Router
 
 ## Quick Commands
 - Dev server: `npm run dev`
@@ -9,9 +9,9 @@
 
 ## Scope & Architecture
 - Stack: Next.js (App Router), TypeScript strict, Tailwind CSS.
-- `app/` — Route segments, layouts, and Server Actions.
-- `components/` — Shared UI; default to Server Components, add `"use client"` only for interactive leaves.
-- `lib/` — Pure domain logic, validation schemas, and database helpers.
+- `app/`: Route segments, layouts, and Server Actions.
+- `components/`: Shared UI; default to Server Components, add `"use client"` only for interactive leaves.
+- `lib/`: Pure domain logic, validation schemas, and database helpers.
 
 ## Do-Not-Touch Rules
 - Do NOT move secrets or server-only DB calls into `"use client"` modules.

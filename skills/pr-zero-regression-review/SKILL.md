@@ -1,6 +1,6 @@
 ---
 name: pr-zero-regression-review
-description: Performs high-signal pull request and git diff reviews focused on preventing silent production regressions: swallowed exceptions, type-safety bypasses, API/schema contract drift, SQL/XSS injection, and missing edge-case tests. Use when reviewing a git diff, PR, or release branch before merging. Do not use for brainstorming architecture or formatting-only lint passes.
+description: Reviews pull requests and git diffs for real runtime regressions: swallowed exceptions, type-safety bypasses, API/schema contract drift, SQL/XSS injection, and missing edge-case tests. Use when reviewing a git diff, PR, or release branch before merging. Do not use for brainstorming architecture or formatting-only lint passes.
 license: MIT
 metadata:
   author: practical-agent-skills
@@ -10,7 +10,7 @@ metadata:
 
 # Zero-Regression PR & Diff Reviewer
 
-Review code diffs to catch **real runtime bugs and behavioral regressions** — never waste reviewer attention on nitpicky formatting or subjective style rewrites.
+Review code diffs to catch **real runtime bugs and behavioral regressions**: never waste reviewer attention on nitpicky formatting or subjective style rewrites.
 
 ## Step 1: Fast Static Defect Scan on the Diff
 

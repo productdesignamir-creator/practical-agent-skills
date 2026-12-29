@@ -32,7 +32,7 @@ grep -rnE "\b(margin|padding|border)-(left|right)\b|text-align:\s*(left|right)" 
 Audit every changed component against these four mandatory AA criteria (full reference in [references/wcag22-logical-css.md](references/wcag22-logical-css.md)):
 - **SC 1.4.3 Contrast (Minimum):** `>= 4.5:1` for normal text; `>= 3.0:1` for large text (`>= 24px` regular or `>= 18.66px` bold). Check BOTH Dark and Light modes.
 - **SC 1.4.11 Non-text Contrast:** `>= 3.0:1` for UI control boundaries (inputs, checkboxes, toggle switches, focus rings, active icons) against adjacent surface colors.
-- **SC 2.4.11 Focus Not Obscured (WCAG 2.2):** Focused elements MUST NOT be completely hidden behind sticky headers, floating cookie banners, or bottom bars — set `scroll-margin-top` / `scroll-margin-bottom` on scrollable targets.
+- **SC 2.4.11 Focus Not Obscured (WCAG 2.2):** Focused elements MUST NOT be completely hidden behind sticky headers, floating cookie banners, or bottom bars: set `scroll-margin-top` / `scroll-margin-bottom` on scrollable targets.
 - **SC 2.5.8 Target Size (Minimum, WCAG 2.2):** Interactive pointer targets MUST be at least **`24×24 CSS px`** (or meet the 24px spacing circle exception); aim for **`44×44 px`** on primary mobile touch controls.
 
 ### 3. Bidirectional (RTL / LTR) Layout & Code-Block Safety
@@ -47,7 +47,7 @@ Audit every changed component against these four mandatory AA criteria (full ref
 
 ### 4. Responsive & Overflow Gate
 - Verify `document.documentElement.scrollWidth <= window.innerWidth` at **390px (mobile)**, **768px (tablet)**, and **1440px (desktop)**.
-- Never clip long translated strings (German, Russian, Persian) inside fixed-height pills or buttons — use `min-height` + flexible wrapping.
+- Never clip long translated strings (German, Russian, Persian) inside fixed-height pills or buttons: use `min-height` + flexible wrapping.
 
 ## Required Output Format
 

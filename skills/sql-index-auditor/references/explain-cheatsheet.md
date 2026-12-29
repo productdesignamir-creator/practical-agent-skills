@@ -26,7 +26,7 @@ WHERE status = 'open';
 | :--- | :--- | :--- |
 | `SCAN <table>` | Full table scan | Add index matching `WHERE` / `JOIN` columns |
 | `SEARCH <table> USING INDEX ...` | Index lookup + table row fetch | Good; add remaining `SELECT` columns if hot path needs covering index |
-| `SEARCH <table> USING COVERING INDEX ...` | Zero table lookups (optimal) | Done — verify write overhead is acceptable |
+| `SEARCH <table> USING COVERING INDEX ...` | Zero table lookups (optimal) | Done: verify write overhead is acceptable |
 | `USE TEMP B-TREE FOR ORDER BY` | In-memory/temp sort required | Append `ORDER BY` column(s) to index after equality columns |
 
 ### SQLite Selectivity Maintenance

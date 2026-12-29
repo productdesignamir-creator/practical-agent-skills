@@ -29,7 +29,7 @@ Never guess an index without inspecting the execution plan (see [references/expl
 ## Step 2: 5-Point Diagnostic Checklist
 
 1. **Sargability Check (Fix the Query Before Adding Indexes):**
-   - A predicate is **non-sargable** whenever a column is wrapped in a function, cast, or arithmetic expression — blocking standard B-tree index usage.
+   - A predicate is **non-sargable** whenever a column is wrapped in a function, cast, or arithmetic expression: blocking standard B-tree index usage.
    - **Bad:** `WHERE DATE(created_at) = '2026-12-01'` or `WHERE LOWER(email) = 'a@b.com'`
    - **Good:** `WHERE created_at >= '2026-12-01' AND created_at < '2026-12-02'` (range sargable) or create an explicit expression index `ON users (LOWER(email))`.
    - **Bad:** `WHERE name LIKE '%foo%'` (leading wildcard disables B-tree) → Use PostgreSQL `pg_trgm` GIN index or SQLite `FTS5`.
@@ -40,14 +40,14 @@ Never guess an index without inspecting the execution plan (see [references/expl
      `CREATE INDEX idx_orders_tenant_status_created ON orders (tenant_id, status, created_at DESC);`
 3. **Covering Indexes (`INCLUDE` in PostgreSQL / Leaf Columns in SQLite):**
    - **PostgreSQL:** Attach non-key payload columns via `INCLUDE (amount, currency)` so the planner executes an **`Index Only Scan`** without bloating internal B-tree branch pages.
-   - **Visibility Map Check:** If PostgreSQL shows `Index Only Scan` with high **`Heap Fetches`**, the visibility map is stale — run `VACUUM <table>;` instead of adding another index.
+   - **Visibility Map Check:** If PostgreSQL shows `Index Only Scan` with high **`Heap Fetches`**, the visibility map is stale: run `VACUUM <table>;` instead of adding another index.
    - **SQLite / D1:** Look for `USING COVERING INDEX` in `EXPLAIN QUERY PLAN`.
 4. **Partial Indexes for Skewed / Hot Subsets:**
    - If 98% of rows are `status = 'completed'` and queries only scan `status = 'pending'`, use a partial index:
      `CREATE INDEX idx_jobs_pending ON jobs (created_at) WHERE status = 'pending';`
    - Shrinks index RAM footprint dramatically and eliminates index maintenance cost on completed rows. *(In SQLite, the query's `WHERE` clause must logically imply the index's `WHERE` predicate.)*
 5. **Write-Amplification & Redundancy Check:**
-   - Never add a new index `(tenant_id)` if `(tenant_id, created_at)` already exists — the composite index already serves leftmost-prefix lookups on `tenant_id`.
+   - Never add a new index `(tenant_id)` if `(tenant_id, created_at)` already exists: the composite index already serves leftmost-prefix lookups on `tenant_id`.
    - In PostgreSQL, always use `CREATE INDEX CONCURRENTLY` in production so writes are not blocked.
 
 ## Required Output Format

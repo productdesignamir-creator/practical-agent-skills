@@ -1,4 +1,4 @@
-# CLAUDE.md — TypeScript & React
+# CLAUDE.md: TypeScript & React
 
 ## Quick Commands
 - Typecheck: `npm run typecheck`
@@ -8,9 +8,9 @@
 
 ## Scope & Architecture
 - Stack: TypeScript (strict), React 19, Vite.
-- `src/components/` — Reusable UI primitives (stateless where possible).
-- `src/features/` — Domain workflows, hooks, and API clients.
-- `src/styles/tokens.css` — Semantic CSS variables (dark + light).
+- `src/components/`: Reusable UI primitives (stateless where possible).
+- `src/features/`: Domain workflows, hooks, and API clients.
+- `src/styles/tokens.css`: Semantic CSS variables (dark + light).
 
 ## Do-Not-Touch Rules
 - Do NOT edit `.env*`, lockfiles, or CI workflows without explicit approval.
