@@ -1,29 +1,58 @@
 ---
 name: sql-index-auditor
-description: Audits slow PostgreSQL and SQLite/D1 SQL queries against table schemas and row counts to identify full table scans, N+1 patterns, non-sargable predicates, and optimal composite index column order. Use when optimizing slow SQL queries, designing composite indexes, or reviewing database migrations. Do not use for NoSQL document modeling or frontend state management.
+description: Audits slow PostgreSQL, SQLite, and Cloudflare D1 queries using official query planner diagnostics (EXPLAIN ANALYZE BUFFERS, EXPLAIN QUERY PLAN), sargability rules, B-tree left-prefix ordering, covering INCLUDE indexes, partial indexes, and sqlite_stat1 selectivity. Use when optimizing slow SQL queries or designing schema indexes. Do not use for NoSQL document databases or general ORM scaffolding.
 license: MIT
-compatibility: PostgreSQL 14+, SQLite 3 / Cloudflare D1.
 metadata:
   author: practical-agent-skills
-  version: "1.0.0"
+  version: "2.0.0"
+  references: "PostgreSQL Official Planner & Index Docs, SQLite Query Planner & ANALYZE Docs"
 ---
 
-# SQL Query & Composite Index Auditor
+# SQL Query & Index Auditor (PostgreSQL / SQLite / D1)
 
-## Goal
-Diagnose real query bottlenecks from schema + approximate row counts and output exact, minimal index and query fixes without breaking result ordering.
+Diagnose slow queries using real query-planner evidence rather than guesswork, and propose minimal, high-impact indexes without causing write amplification.
 
-## Required Inputs (Ask First If Missing)
-If the user omits `CREATE TABLE` definitions or approximate table row counts, ask for them before proposing indexes. Never guess column types or cardinality.
+## Step 1: Collect Real Planner Evidence First
 
-## Audit Steps
-1. **Identify the Primary Bottleneck:** Classify as full table scan, non-sargable predicate (e.g., `LOWER(email) = ?` or `DATE(created_at) = ?` preventing index usage), N+1 loop query, unnecessary `SELECT *`, or redundant join.
-2. **Apply Equality-Before-Range Column Order:** For composite B-tree indexes, place high-selectivity equality columns (`=`) first, followed by range/sort columns (`>`, `<`, `BETWEEN`, `ORDER BY`).
-3. **Preserve Exact Semantics:** Any rewritten SQL query must return identical rows, `NULL` handling, and sort order.
-4. **State Write-Amplification Tradeoffs:** Note the insert/update overhead of each proposed index and flag redundant existing indexes that can be dropped.
+Never guess an index without inspecting the execution plan (see [references/explain-cheatsheet.md](references/explain-cheatsheet.md) for plan interpretation):
+- **PostgreSQL:**
+  ```sql
+  EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) <query>;
+  ```
+  *(Use `TIMING OFF` when measuring pure I/O & buffer hits without per-node clock overhead.)*
+- **SQLite / Cloudflare D1:**
+  ```sql
+  EXPLAIN QUERY PLAN <query>;
+  ```
+  Verify whether `sqlite_stat1` exists (`SELECT * FROM sqlite_stat1 LIMIT 20;`). Without running `ANALYZE;` or `PRAGMA optimize;`, SQLite's planner guesses selectivity!
 
-## Output Format
-1. Root bottleneck (1–2 sentences).
-2. Exact `CREATE INDEX` statement(s) with column-order rationale.
-3. Rewritten SQL query (only if needed).
-4. Write-amplification & verification note (`EXPLAIN QUERY PLAN` / `EXPLAIN (ANALYZE, BUFFERS)`).
+## Step 2: 5-Point Diagnostic Checklist
+
+1. **Sargability Check (Fix the Query Before Adding Indexes):**
+   - A predicate is **non-sargable** whenever a column is wrapped in a function, cast, or arithmetic expression — blocking standard B-tree index usage.
+   - **Bad:** `WHERE DATE(created_at) = '2026-12-01'` or `WHERE LOWER(email) = 'a@b.com'`
+   - **Good:** `WHERE created_at >= '2026-12-01' AND created_at < '2026-12-02'` (range sargable) or create an explicit expression index `ON users (LOWER(email))`.
+   - **Bad:** `WHERE name LIKE '%foo%'` (leading wildcard disables B-tree) → Use PostgreSQL `pg_trgm` GIN index or SQLite `FTS5`.
+2. **Composite B-Tree Column Ordering (Equality → Sort → Range):**
+   - B-tree indexes obey the **leftmost prefix rule** (PostgreSQL supports up to 32 columns).
+   - Place high-selectivity **equality (`=`, `IN`)** columns first, then `ORDER BY` columns (if no preceding range), then **range (`>`, `<`, `BETWEEN`)** columns last.
+   - Example for `WHERE tenant_id = ? AND status = 'active' ORDER BY created_at DESC LIMIT 20`:
+     `CREATE INDEX idx_orders_tenant_status_created ON orders (tenant_id, status, created_at DESC);`
+3. **Covering Indexes (`INCLUDE` in PostgreSQL / Leaf Columns in SQLite):**
+   - **PostgreSQL:** Attach non-key payload columns via `INCLUDE (amount, currency)` so the planner executes an **`Index Only Scan`** without bloating internal B-tree branch pages.
+   - **Visibility Map Check:** If PostgreSQL shows `Index Only Scan` with high **`Heap Fetches`**, the visibility map is stale — run `VACUUM <table>;` instead of adding another index.
+   - **SQLite / D1:** Look for `USING COVERING INDEX` in `EXPLAIN QUERY PLAN`.
+4. **Partial Indexes for Skewed / Hot Subsets:**
+   - If 98% of rows are `status = 'completed'` and queries only scan `status = 'pending'`, use a partial index:
+     `CREATE INDEX idx_jobs_pending ON jobs (created_at) WHERE status = 'pending';`
+   - Shrinks index RAM footprint dramatically and eliminates index maintenance cost on completed rows. *(In SQLite, the query's `WHERE` clause must logically imply the index's `WHERE` predicate.)*
+5. **Write-Amplification & Redundancy Check:**
+   - Never add a new index `(tenant_id)` if `(tenant_id, created_at)` already exists — the composite index already serves leftmost-prefix lookups on `tenant_id`.
+   - In PostgreSQL, always use `CREATE INDEX CONCURRENTLY` in production so writes are not blocked.
+
+## Required Output Format
+
+1. **Bottleneck Diagnosis:** Cite the exact plan node (`Seq Scan`, `SCAN`, high `shared read`, `Heap Fetches`, or non-sargable predicate).
+2. **Query Rewrite (if applicable):** Sargable SQL rewrite before touching schema.
+3. **Exact DDL Migration:** Dialect-correct `CREATE INDEX` statement (`CONCURRENTLY` for PostgreSQL) + any redundant index safe to `DROP`.
+4. **Verification Command:** Exact `EXPLAIN` command + expected post-change plan node (`Index Only Scan` / `USING COVERING INDEX`).

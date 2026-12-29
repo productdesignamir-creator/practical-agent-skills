@@ -15,3 +15,5 @@ jobs:
           python-version: "3.12"
       - name: Run zero-dependency spec & security validator
         run: python scripts/validate_skills.py
+      - name: Verify bundled Cohen's Kappa calibration script
+        run: python skills/llm-judge-no-length-bias/scripts/cohen_kappa.py --self-test
