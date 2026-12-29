@@ -12,7 +12,7 @@
 
 **Stop your coding agent from ignoring your rules.**
 
-`practical-agent-skills` is a curated set of 6 `SKILL.md` workflows, 5 short `CLAUDE.md` / `AGENTS.md` starter templates, and a Python security validator for **Claude Code**, **Cursor**, **Codex**, **GitHub Copilot**, and **Antigravity**.
+`practical-agent-skills` is a curated set of 7 `SKILL.md` workflows, 5 short `CLAUDE.md` / `AGENTS.md` starter templates, and pure-Python security scanners for **Claude Code**, **Cursor**, **Codex**, **GitHub Copilot**, and **Antigravity**.
 
 Most agent instruction files fail for one simple reason: they turn into 400-line wikis that models skim past. Every skill in this repo stays short, includes clear *"do not use for"* boundaries so it never fires at the wrong time, and ships with real verification scripts instead of vague advice.
 
@@ -49,14 +49,15 @@ cp practical-agent-skills/templates/typescript-react.CLAUDE.md ./CLAUDE.md
 
 ---
 
-## 6 Skills Built for Daily Engineering Work
+## 7 Skills Built for Daily Engineering Work
 
 Each skill follows the [agentskills.io](https://agentskills.io) spec, cites official docs or published research, and keeps deep reference tables in separate `references/` or `scripts/` files so you don't burn context tokens on every turn.
 
 | Skill | What It Fixes | Included Tools & References | Open |
 | :--- | :--- | :--- | :--- |
 | **`claude-md-auditor`** | Cuts bloated `CLAUDE.md` files down to `<80` lines and moves strict guardrails into Claude Code Hooks (`PreToolUse`, `PostToolUse`, `Stop`). | [hooks-vs-rules.md](skills/claude-md-auditor/references/hooks-vs-rules.md) | [SKILL.md](skills/claude-md-auditor/SKILL.md) |
-| **`skill-security-auditor`** | Audits third-party `SKILL.md` repos against OWASP LLM Top 10 (2025), Unicode Tag Smuggling (`U+E0000-U+E007F`), BiDi tricks, and Markdown exfil. | [owasp-attack-vectors.md](skills/skill-security-auditor/references/owasp-attack-vectors.md) · [scan_skill.py](skills/skill-security-auditor/scripts/scan_skill.py) | [SKILL.md](skills/skill-security-auditor/SKILL.md) |
+| **`skill-security-auditor`** | Multi-language scanner (`Markdown`, `Python AST`, `JS/TS`, `Shell/PS1`) for OWASP LLM Top 10 (2025): decodes Unicode Tag Smuggling, Base64/Hex payloads, hidden HTML comments, homoglyph URLs, and outputs SARIF 2.1.0. | [owasp-attack-vectors.md](skills/skill-security-auditor/references/owasp-attack-vectors.md) · [scan_skill.py](skills/skill-security-auditor/scripts/scan_skill.py) | [SKILL.md](skills/skill-security-auditor/SKILL.md) |
+| **`mcp-config-auditor`** | Auto-discovers MCP configs across Claude, Cursor, Windsurf, VS Code (JSONC) & Copilot (`--discover`), audits `tools/list` manifests for OWASP MCP03 Tool Poisoning & Shadowing, redacts secrets (`--fix-preview`), and pins SHA-256 hashes against rug pulls. | [mcp-hardening-checklist.md](skills/mcp-config-auditor/references/mcp-hardening-checklist.md) · [audit_mcp_config.py](skills/mcp-config-auditor/scripts/audit_mcp_config.py) | [SKILL.md](skills/mcp-config-auditor/SKILL.md) |
 | **`llm-judge-no-length-bias`** | Fixes verbosity and position bias in LLM evals using atomic claim checks (FActScore), A/B order swapping, and Cohen's κ ≥ 0.70 calibration. | [cohen_kappa.py](skills/llm-judge-no-length-bias/scripts/cohen_kappa.py) | [SKILL.md](skills/llm-judge-no-length-bias/SKILL.md) |
 | **`sql-index-auditor`** | Turns `EXPLAIN (ANALYZE, BUFFERS)` and SQLite/D1 `EXPLAIN QUERY PLAN` output into sargable rewrites, `INCLUDE` covering indexes, and partial indexes. | [explain-cheatsheet.md](skills/sql-index-auditor/references/explain-cheatsheet.md) | [SKILL.md](skills/sql-index-auditor/SKILL.md) |
 | **`design-tokens-ui-guard`** | Catches hardcoded hex colors, WCAG 2.2 AA contrast/focus/target-size issues, and broken RTL layouts via CSS Logical Properties. | [wcag22-logical-css.md](skills/design-tokens-ui-guard/references/wcag22-logical-css.md) | [SKILL.md](skills/design-tokens-ui-guard/SKILL.md) |
@@ -109,14 +110,20 @@ Every run checks all `SKILL.md`, `references/`, `scripts/`, and `templates/` fil
 - Remote pipe-to-shell commands (`curl | bash`, `base64 -d | sh`), Markdown image exfiltration URLs, credential path reads (`~/.ssh`, `~/.aws`), and prompt-injection strings.
 - Template length (`<=80` lines) plus `Quick Commands` and `Do-Not-Touch` sections.
 
-### Extra CLI Utilities
+### Extra CLI Utilities (All Pure Python Stdlib, Zero Dependencies)
 
 ```bash
 # Run the full unit & security regression test suite
 python -m unittest discover -s tests -v
 
-# Scan any third-party skill folder before installing it
-python skills/skill-security-auditor/scripts/scan_skill.py /path/to/skill-folder
+# Auto-discover and audit all MCP configs on your machine (Claude, Cursor, Windsurf, VS Code, Copilot)
+python skills/mcp-config-auditor/scripts/audit_mcp_config.py --discover
+
+# Scan an exported MCP tools/list manifest for OWASP MCP03 Tool Poisoning & Shadowing (supports SARIF 2.1.0)
+python skills/mcp-config-auditor/scripts/audit_mcp_config.py --scan-manifest tools.json --format sarif
+
+# Scan any third-party skill folder before installing it (Markdown + Python AST + JS/TS + Shell)
+python skills/skill-security-auditor/scripts/scan_skill.py /path/to/skill-folder --format markdown
 
 # Check Cohen's kappa on your LLM judge eval CSV (UTF-8 / Excel BOM safe)
 python skills/llm-judge-no-length-bias/scripts/cohen_kappa.py your_eval_results.csv
