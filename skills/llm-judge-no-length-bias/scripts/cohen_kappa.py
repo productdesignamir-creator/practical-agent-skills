@@ -60,13 +60,16 @@ def interpret_kappa(k: float) -> str:
 
 def load_csv(path: Path) -> list[tuple[str, str]]:
     pairs: list[tuple[str, str]] = []
-    with path.open("r", encoding="utf-8", newline="") as f:
+    # Use utf-8-sig so Excel/Windows CSVs with a UTF-8 BOM parse cleanly.
+    with path.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
-        if not reader.fieldnames or "human_label" not in reader.fieldnames or "judge_label" not in reader.fieldnames:
+        fieldnames = [name.strip() for name in (reader.fieldnames or [])]
+        if "human_label" not in fieldnames or "judge_label" not in fieldnames:
             raise ValueError("CSV must have header columns: human_label,judge_label")
         for row in reader:
-            h = (row["human_label"] or "").strip()
-            j = (row["judge_label"] or "").strip()
+            cleaned = {k.strip(): (v or "").strip() for k, v in row.items() if k is not None}
+            h = cleaned.get("human_label", "")
+            j = cleaned.get("judge_label", "")
             if h and j:
                 pairs.append((h, j))
     return pairs
@@ -74,6 +77,8 @@ def load_csv(path: Path) -> list[tuple[str, str]]:
 
 def print_report(res: dict) -> None:
     print(f"Samples (N)        : {res['n']}")
+    if res["n"] < 50:
+        print("  WARN: N < 50 samples; confidence interval on kappa is wide (aim for 50-100).")
     print(f"Observed Agree p_o : {res['p_o']:.4f} ({res['p_o'] * 100:.1f}%)")
     print(f"Chance Agree   p_e : {res['p_e']:.4f} ({res['p_e'] * 100:.1f}%)")
     print(f"Cohen's Kappa  k   : {res['kappa']:.4f} -> {interpret_kappa(res['kappa'])}")

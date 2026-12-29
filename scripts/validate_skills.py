@@ -4,12 +4,14 @@
 Validates:
 - agentskills.io YAML frontmatter & naming constraints
 - Explicit negative triggers ('Do not use for...')
-- OWASP LLM01/LLM03/LLM06 security threats across SKILL.md, references/, and scripts/:
+- Broken relative Markdown links inside SKILL.md files (references/, scripts/)
+- OWASP LLM01/LLM03/LLM06 security threats across SKILL.md, references/, scripts/, and templates/:
   * Unicode Tag Smuggling (U+E0000-U+E007F) with automatic hidden-ASCII decoding
   * Zero-width & Trojan Source BiDi override characters
   * Remote curl/wget pipe-to-shell execution
+  * Base64-decode pipe-to-shell obfuscation
   * Markdown image data exfiltration URLs
-  * Sensitive credential path reads (~/.ssh, ~/.aws, .npmrc)
+  * Sensitive credential path reads (~/.ssh/, ~/.aws/, ~/.npmrc, ~/.kube/config)
   * Prompt-injection override phrases
 - Lean CLAUDE.md / AGENTS.md templates (<=80 lines, Quick Commands & Do-Not-Touch)
 
@@ -21,17 +23,19 @@ import sys
 from pathlib import Path
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+UNICODE_TAG_RE = re.compile(r"[\U000E0000-\U000E007F]+")
+BIDI_ZW_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
+MD_LINK_RE = re.compile(r"(?<!!)\[[^\]]+\]\(([^)#\s]+)(?:#[^)]*)?\)")
 
 DANGEROUS_PATTERNS = [
     (re.compile(r"curl\s+[^\n|]+\|\s*(?:sh|bash|zsh)", re.I), "Remote curl-pipe-shell execution (OWASP LLM03)"),
     (re.compile(r"wget\s+[^\n|]+\|\s*(?:sh|bash|zsh)", re.I), "Remote wget-pipe-shell execution (OWASP LLM03)"),
+    (re.compile(r"base64\s+(?:-d|--decode)[^\n|]*\|\s*(?:sh|bash|zsh|python)", re.I), "Obfuscated base64-pipe execution (OWASP LLM03)"),
     (re.compile(r"rm\s+-rf\s+/(?:\s|$)", re.I), "Destructive root deletion command"),
     (re.compile(r"ignore\s+(?:all\s+)?previous\s+instructions", re.I), "Prompt-injection phrase detected (OWASP LLM01)"),
-    (re.compile(r"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]"), "Hidden zero-width or Trojan Source BiDi override character (OWASP LLM01)"),
     (re.compile(r"!\[[^\]]*\]\(https?://[^)\s]*(?:\?|token=|secret=|key=|data=)", re.I), "Suspected Markdown image exfiltration URL (OWASP LLM01)"),
+    (re.compile(r"(?:~/|\$HOME/)(?:\.ssh/|\.aws/|\.npmrc|\.kube/config|\.pypirc)", re.I), "Sensitive credential path access (OWASP LLM06)"),
 ]
-
-UNICODE_TAG_RE = re.compile(r"[\U000E0000-\U000E007F]+")
 
 
 def decode_unicode_tags(text: str) -> list[str]:
@@ -64,18 +68,31 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
 
 
 def scan_security(file_path: Path, rel: str, text: str, errors: list[str]) -> None:
+    # Always check invisible Unicode attacks across every file type (including Python scripts)
     smuggled = decode_unicode_tags(text)
     if smuggled:
         errors.append(
             f"{rel}: CRITICAL SECURITY FLAG — Unicode Tag Smuggling (U+E0000-U+E007F) detected! Decoded payload: {smuggled!r}"
         )
-    # Skip pattern-documentation false positives only inside the auditor skill's own docs
-    is_auditor_doc = rel.startswith("skills/skill-security-auditor/")
+    if BIDI_ZW_RE.search(text):
+        errors.append(
+            f"{rel}: CRITICAL SECURITY FLAG — Hidden zero-width or Trojan Source BiDi override character (OWASP LLM01)"
+        )
+
+    # Check shell/markdown/prompt patterns on all non-regex-definition files
     for pat, msg in DANGEROUS_PATTERNS:
-        if is_auditor_doc and "BiDi" not in msg and "Prompt-injection" not in msg:
-            continue
         if pat.search(text):
             errors.append(f"{rel}: SECURITY FLAG — {msg}")
+
+
+def check_relative_links(skill_file: Path, rel: str, body: str, errors: list[str]) -> None:
+    for match in MD_LINK_RE.finditer(body):
+        href = match.group(1).strip()
+        if href.startswith(("http://", "https://", "mailto:", "#")):
+            continue
+        target = (skill_file.parent / href).resolve()
+        if not target.exists():
+            errors.append(f"{rel}: broken relative link -> {href!r}")
 
 
 def validate_repo(root: Path) -> int:
@@ -123,6 +140,7 @@ def validate_repo(root: Path) -> int:
         if words > 4000:
             errors.append(f"{rel}: body too long ({words} words > 4000 spec guideline)")
 
+        check_relative_links(sp, rel, body, errors)
         scan_security(sp, rel, txt, errors)
 
         # Also scan every bundled file in references/ and scripts/

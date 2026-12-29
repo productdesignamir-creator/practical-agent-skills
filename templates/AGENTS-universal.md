@@ -1,7 +1,7 @@
 # AGENTS.md — Universal Single Source of Truth
 
-> Multi-agent teams: keep this file as the single source of truth and add a 2-line pointer in `CLAUDE.md`:
-> `Read and follow AGENTS.md at the repository root before making any changes.`
+> Multi-agent teams: keep this file as the single source of truth and add a 1-line import in `CLAUDE.md`:
+> `@AGENTS.md`
 
 ## Quick Commands
 - Typecheck: `<replace with exact command>`

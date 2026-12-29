@@ -46,7 +46,7 @@ paths:
         "hooks": [
           {
             "type": "command",
-            "command": "npx prettier --write \"$CLAUDE_FILE_PATH\" 2>/dev/null || true"
+            "command": "python3 -c \"import json,subprocess,sys; p=json.load(sys.stdin).get('tool_input',{}).get('file_path',''); p and subprocess.run(['npx','prettier','--write',p],check=False)\""
           }
         ]
       }

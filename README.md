@@ -57,8 +57,8 @@ Every skill includes valid YAML frontmatter, **explicit negative triggers**, exe
 | Skill | Grounded In (Official Standards & Research) | Bundled Extras | File |
 | :--- | :--- | :--- | :--- |
 | **`claude-md-auditor`** | Anthropic Claude Code 3-tier memory hierarchy, `@import` token trap, `.claude/rules/`, `PreToolUse`/`Stop` Hooks | [hooks-vs-rules.md](skills/claude-md-auditor/references/hooks-vs-rules.md) | [SKILL.md](skills/claude-md-auditor/SKILL.md) |
-| **`skill-security-auditor`** | OWASP LLM Top 10 (2025: LLM01/03/06), Unicode Tag Smuggling (`U+E0000–U+E007F`), Trojan Source BiDi, Markdown image exfil | [owasp-attack-vectors.md](skills/skill-security-auditor/references/owasp-attack-vectors.md) | [SKILL.md](skills/skill-security-auditor/SKILL.md) |
-| **`llm-judge-no-length-bias`** | Zheng et al. (MT-Bench verbosity/position biases), Min et al. (FActScore atomic claims), Cohen's $\kappa \ge 0.70$ calibration | [cohen_kappa.py](skills/llm-judge-no-length-bias/scripts/cohen_kappa.py) | [SKILL.md](skills/llm-judge-no-length-bias/SKILL.md) |
+| **`skill-security-auditor`** | OWASP LLM Top 10 (2025: LLM01/03/06), Unicode Tag Smuggling (`U+E0000–U+E007F`), Trojan Source BiDi, Markdown image exfil | [owasp-attack-vectors.md](skills/skill-security-auditor/references/owasp-attack-vectors.md) · [scan_skill.py](skills/skill-security-auditor/scripts/scan_skill.py) | [SKILL.md](skills/skill-security-auditor/SKILL.md) |
+| **`llm-judge-no-length-bias`** | Zheng et al. (MT-Bench verbosity/position biases), Min et al. (FActScore atomic claims), Cohen's κ ≥ 0.70 calibration | [cohen_kappa.py](skills/llm-judge-no-length-bias/scripts/cohen_kappa.py) | [SKILL.md](skills/llm-judge-no-length-bias/SKILL.md) |
 | **`sql-index-auditor`** | PostgreSQL `EXPLAIN (ANALYZE, BUFFERS)`, `INCLUDE` covering & partial indexes, `Heap Fetches`/`VACUUM`, SQLite/D1 `sqlite_stat1` | [explain-cheatsheet.md](skills/sql-index-auditor/references/explain-cheatsheet.md) | [SKILL.md](skills/sql-index-auditor/SKILL.md) |
 | **`design-tokens-ui-guard`** | W3C WCAG 2.2 AA (SC 1.4.3, 1.4.11, 2.4.11, 2.5.8), MDN CSS Logical Properties, BiDi `unicode-bidi: isolate` | [wcag22-logical-css.md](skills/design-tokens-ui-guard/references/wcag22-logical-css.md) | [SKILL.md](skills/design-tokens-ui-guard/SKILL.md) |
 | **`pr-zero-regression-review`** | Static regex defect scan (TS/JS/Python/SQL), contract drift tracing, 4-bucket Arrange-Act-Assert test matrix | Worked diff examples | [SKILL.md](skills/pr-zero-regression-review/SKILL.md) |
@@ -111,12 +111,16 @@ What it checks automatically (across every `SKILL.md`, `references/`, `scripts/`
   - Remote `curl | bash` / `wget | sh`, root `rm -rf`, Markdown image exfiltration URLs, and prompt-injection strings.
 - Lean template length (`<=80` lines) and required `Quick Commands` + `Do-Not-Touch` sections.
 
-### Included Calibration Utility (`cohen_kappa.py`)
-
-Verify your LLM-as-a-Judge agreement against a human gold set without external dependencies:
+### Included Calibration, Security & Test Utilities
 
 ```bash
-python skills/llm-judge-no-length-bias/scripts/cohen_kappa.py --self-test
+# Run the full zero-dependency unit & security regression test suite
+python -m unittest discover -s tests -v
+
+# Scan any third-party skill folder for OWASP LLM01/03/06 & Unicode Tag Smuggling
+python skills/skill-security-auditor/scripts/scan_skill.py /path/to/skill-folder
+
+# Calibrate an LLM-as-a-Judge CSV against a human gold set (UTF-8 / Excel BOM safe)
 python skills/llm-judge-no-length-bias/scripts/cohen_kappa.py your_eval_results.csv
 ```
 
